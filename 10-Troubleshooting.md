@@ -13,7 +13,7 @@ Common issues and solutions when using Ghost Writer.
 1. **Check phrase blacklist**
    - Run the Check action on your content
    - Look for `phraseBlacklistHits` in the style/QA output
-   - Manually replace any remaining blacklisted phrases with alternatives from the [phrase blacklist](https://github.com/itallstartedwithaidea/writing-agent/blob/main/src/phrases.js) replacements
+   - Manually replace any remaining blacklisted phrases with alternatives from the [phrase blacklist](https://github.com/itallstartedwithaidea/writing-agent/blob/main/src/utils/phrase-blacklist.js) replacements
 
 2. **Increase burstiness**
    - Use a voice profile with higher burstiness (e.g., `john-williams` or `casual`)
