@@ -6,133 +6,62 @@ Ghost Writer is an AI content engine that produces human-quality writing calibra
 
 ## Prerequisites
 
-Before you begin, ensure you have:
+For the CLI you need:
 
 | Requirement | Details |
 |-------------|---------|
-| **Node.js** | Version 18 or higher |
-| **OpenAI API Key** | For GPT-5.4 content generation |
-| **GPTZero API Key** | For AI detection validation (optional but recommended) |
-| **Pangram API Key** | For Pangram Labs detection (optional) |
-| **Originality.ai API Key** | For plagiarism + AI detection (optional) |
+| **Node.js** | Version 20 or higher |
+| **Anthropic API key** | For `ghost write` and `ghost check --fix` |
+| **GPTZero, Pangram, Originality.ai API keys** | Optional, for AI detection checks |
 
-All three detection APIs (GPTZero, Pangram, Originality) run in parallel when enabled. Content passes only when all configured detectors return human-like scores.
+The CLI uses Claude. The hosted web app described below is separate and uses OpenAI.
 
 ---
 
 ## Installation
 
-### 1. Clone the Repository
-
 ```bash
 git clone https://github.com/itallstartedwithaidea/writing-agent.git
 cd writing-agent
-```
-
-### 2. Install Dependencies
-
-```bash
 npm install
+npm link        # optional, lets you run `ghost` from any folder
+cp config/default.yaml config/local.yaml
 ```
 
-### 3. Link for Local Development (Optional)
-
-If you're developing the CLI alongside other tools:
-
-```bash
-npm link
-```
-
-### 4. Copy and Configure
-
-Create a config file from the template:
-
-```bash
-cp config/local.yaml.example config/local.yaml
-```
-
-Edit `config/local.yaml` and add your API keys:
+Add your keys to `config/local.yaml`, which Git ignores:
 
 ```yaml
-# config/local.yaml
+llm:
+  provider: "anthropic"
+  api_key: "your-anthropic-key"
+  model: "claude-sonnet-5-5"
 
-openai:
-  apiKey: "sk-..."
-
-gptzero:
-  apiKey: "your-gptzero-api-key"
-
-pangram:
-  apiKey: "your-pangram-api-key"
-
-originality:
-  apiKey: "your-originality-api-key"
+detectors:
+  enabled: true          # only after you add detector keys
+  providers:
+    gptzero:
+      api_key: "your-gptzero-key"
+    pangram:
+      api_key: "your-pangram-key"
 ```
 
-**Security:** Never commit `config/local.yaml` to version control. Add it to `.gitignore`.
+You can also set `ANTHROPIC_API_KEY` and `GPTZERO_API_KEY` as environment variables.
 
 ---
 
 ## Quick Start Commands
 
-### Generate Content (CLI)
-
 ```bash
 ghost write --type linkedin --topic "Why PMax works better with brand campaigns"
+ghost write --type blog --topic "Your topic" --length 1500
+ghost write --type whitepaper --topic "Your topic" --output docx --output-file paper.docx
+ghost check --file my-article.md
+ghost check --file my-article.md --fix
+ghost benchmark --dir ./content/
+ghost profile list
 ```
 
-### Common Content Types
-
-| Type | Example |
-|------|---------|
-| LinkedIn post | `ghost write --type linkedin --topic "Your topic"` |
-| Twitter/X thread | `ghost write --type twitter --topic "Your topic"` |
-| Reddit post | `ghost write --type reddit --topic "Your topic"` |
-| Blog post | `ghost write --type blog --topic "Your topic" --length 1500` |
-| Email | `ghost write --type email --topic "Your subject"` |
-| Substack | `ghost write --type substack --topic "Your topic"` |
-
-### With Additional Options
-
-```bash
-ghost write --type linkedin --topic "Topic" --voice john-williams --length 500 --context "B2B SaaS audience"
-```
-
----
-
-## Config File Setup
-
-The `config/local.yaml` file controls:
-
-- **API keys** — OpenAI, GPTZero, Pangram, Originality
-- **Default voice** — `john-williams`, `agency`, `technical`, or `casual`
-- **Default content type** — e.g., `linkedin`, `blog`
-- **Detection thresholds** — AI probability targets (default: &lt;30%)
-
-Example full config:
-
-```yaml
-openai:
-  apiKey: "sk-..."
-
-gptzero:
-  apiKey: "gptzero-key"
-
-pangram:
-  apiKey: "pangram-key"
-
-originality:
-  apiKey: "originality-key"
-
-defaults:
-  voice: john-williams
-  type: linkedin
-  length: 500
-
-detection:
-  aiThreshold: 0.30
-  plagiarismThreshold: 0.05
-```
+Types: `blog`, `linkedin`, `reddit`, `reddit-comment`, `substack`, `whitepaper`, `email`, `instagram`, `facebook`, `twitter`, `website`, `reply`.
 
 ---
 

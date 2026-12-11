@@ -31,7 +31,7 @@ Ghost Writer is an open-source AI content engine built on the Ghost Protocol met
 | QA Engine | 40-point check across 10 blocks — statistical, classifier, linguistic, watermark, scoring, bias, adversarial, infrastructure, evaluation, governance |
 | Detection | Triple-detector pipeline: GPTZero + Pangram v3 + Originality.ai v2 |
 | Voice | 4 built-in profiles + custom import from your writing samples |
-| AI Model | GPT-5.4 via OpenAI API |
+| AI Model | Claude (CLI), OpenAI (web app) |
 | Phrase Blacklist | 120+ AI-detectable phrases with natural replacements |
 | Grammar | Spelling, punctuation, readability scoring (Flesch-Kincaid, Gunning Fog, SMOG) |
 
