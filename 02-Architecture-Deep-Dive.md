@@ -1,195 +1,162 @@
-# Architecture Deep Dive
+# 02 — Architecture Deep Dive
 
-Ghost Writer uses a 5-stage pipeline to generate content that passes AI detection. This document explains each stage, data flow, the revision loop, and how detection APIs are orchestrated.
+## System Overview
 
----
-
-## The 5-Stage Pipeline
-
-Every piece of content flows through five sequential stages:
+Writing Agent is a **5-agent pipeline** where each agent handles one stage of the content creation process. The architecture is designed to be modular — agents can be upgraded independently as detection methods evolve.
 
 ```
-┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
-│ Profile  │───▶│  Writer  │───▶│    QA    │───▶│ Adapter  │───▶│  Polish  │
-└──────────┘    └──────────┘    └──────────┘    └──────────┘    └──────────┘
+INPUT (topic, type, voice)
+    │
+    ▼
+┌──────────────┐
+│ PROFILE AGENT │  ← Loads content type playbook + voice profile
+│ (Simba-class) │  ← Sets perplexity/burstiness targets
+└──────┬───────┘  ← Builds system prompt for Writer
+       │
+       ▼
+┌──────────────┐
+│ WRITER AGENT  │  ← Generates content via LLM
+│ (Nemo-class)  │  ← Human pattern injection (structural, sentence, word)
+└──────┬───────┘  ← Handles revision loops on QA failure
+       │
+       ▼
+┌──────────────┐     ┌──────────────┐
+│   QA AGENT    │────▶│   REVISION   │──── Back to Writer Agent
+│(Baymax-class) │FAIL │    LOOP      │     (max 3 iterations)
+└──────┬───────┘     └──────────────┘
+       │ PASS
+       ▼
+┌──────────────┐
+│ADAPTER AGENT  │  ← Formats for target platform
+│ (Elsa-class)  │  ← Markdown, DOCX, HTML, LinkedIn, Reddit, etc.
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│ POLISH AGENT  │  ← Unicode normalization
+│(Mowgli-class) │  ← Whitespace cleanup
+└──────┬───────┘  ← Hidden marker stripping
+       │
+       ▼
+┌──────────────┐
+│  DETECTORS   │  ← Optional: GPTZero, Pangram, Originality APIs
+│  (Triple-    │  ← All must score <30% AI probability
+│   Check)     │  ← If any fail, content is flagged for review
+└──────┬───────┘
+       │
+       ▼
+OUTPUT (text, QA report, detection scores)
 ```
 
-### Stage 1: Profile
+## Agent Details
 
-**Purpose:** Load voice profile, set perplexity/burstiness targets, identify platform constraints.
+### Profile Agent (Stage 1) — "Simba-class"
 
-**What happens:**
-- Voice profile is loaded (built-in or custom)
-- Perplexity target range is set (e.g., 30–45 for john-williams)
-- Burstiness target is set (high, medium, or low)
-- Platform spec is loaded (character limits, format, structure)
-- Phrase blacklist (120+ banned phrases) is injected into the prompt
+**Purpose:** Classifies the content request and assembles the generation brief.
 
-**Output:** A fully parameterized generation context.
+**Inputs:** Content type, topic, context, voice profile name, target length
+**Outputs:** Complete profile object with system prompt, targets, and platform rules
 
----
+**What it does:**
+- Looks up the content type definition (12 types supported)
+- Loads the named voice profile from `config/voice-profiles.yaml`
+- Sets perplexity and burstiness targets appropriate to the content type
+- Identifies platform constraints (character limits, formatting conventions)
+- Builds the system prompt that includes voice rules, anti-detection rules, and the AI phrase kill list
 
-### Stage 2: Writer
-
-**Purpose:** Generate content using GPT-5.4 with the Ghost Protocol system prompt.
-
-**What happens:**
-- System prompt includes: Ghost Protocol laws, voice profile, platform spec, detection evasion rules
-- Temperature: 0.85–0.95 (varies per variant for diversity)
-- Model: GPT-5.4
-- Max tokens: 4096
-
-**Ghost Protocol laws in the prompt:**
-1. **Controlled Chaos** — Deliberate imperfection: fragments, unexpected metaphors, varied paragraph length
-2. **Signature Voice** — Write as the defined persona (tone, vocabulary, structure)
-3. **Invisible Architecture** — Detection evasion baked into generation, not post-processing
-
-**Output:** Raw generated text.
+**Research basis:** The profile system is built on StyloAI's finding (Mustapha et al., 2024) that different text domains require different detection calibration. A white paper has fundamentally different stylometric baselines than a Reddit comment.
 
 ---
 
-### Stage 3: QA Engine
+### Writer Agent (Stage 2) — "Nemo-class"
 
-**Purpose:** Validate content against the 40-point QA system.
+**Purpose:** The core content generation engine.
 
-**What happens:**
-- 40 checks run across 10 blocks (A–J)
-- Hard checks must pass; soft checks inform quality
-- Pass criteria: 0 hard fails, ≤3 soft fails
-- If failed: blacklist hits are replaced, then a revision prompt is sent to GPT
+**What it does:**
+- Sends the profile's system prompt + user prompt to the configured LLM
+- The system prompt enforces human pattern injection rules:
+  - **Structural:** Paragraph length variance, non-standard transitions, tangential asides
+  - **Sentence:** Length variance (5-40 words), conjunction starters (15%+), rhetorical questions, fragments
+  - **Word:** Register mixing, uncommon vocabulary (4%+), inconsistent contractions, domain jargon
+- Handles revision loops: receives specific QA failures and makes targeted surgical edits
 
-**Revision loop:**
-1. Run QA checks
-2. If blacklist hits: replace with random replacement from phrase list
-3. If hard fails or &gt;3 soft fails: send revision prompt to GPT with failed check details
-4. Re-run QA on revised content
-5. Repeat up to 3 times
-
-**Output:** QA-passing content or best-effort after max revisions.
-
----
-
-### Stage 4: Adapter
-
-**Purpose:** Format content for the target platform.
-
-**What happens:**
-- Text is normalized (Unicode, smart quotes, em-dashes)
-- Truncation applied if over platform max (e.g., LinkedIn 3000 chars)
-- Platform-specific formatting:
-  - **Email:** Split into subject, preheader, body (subject &lt;60, preheader &lt;90)
-  - **Others:** Plain text or markdown per platform spec
-
-**Output:** Platform-ready content.
+**Research basis:** Every injection rule maps to a specific detection signal:
+- Sentence length variance → defeats burstiness analysis (GPTZero, Tian 2023)
+- Uncommon vocabulary → raises perplexity above AI range (GLTR, Gehrmann et al. 2019)
+- Conjunction starters + fragments → breaks syntactic uniformity (StyloAI, Mustapha et al. 2024)
+- First person + specific details → diverges from classifier training data (multiple sources)
 
 ---
 
-### Stage 5: Polish
+### QA Agent (Stage 3) — "Baymax-class"
 
-**Purpose:** Human-pass simulation with small edits.
+**Purpose:** The 40-point quality gate.
 
-**What happens:**
-- Detection APIs run in parallel (GPTZero, Pangram, Originality)
-- If any detector fails: sentences with &gt;80% AI probability are identified
-- Failed sentences are rewritten via a focused revision prompt
-- Content is re-checked by detectors
-- Up to 3 revision cycles for detector failures
+**What it does:**
+- Runs all 40 checks against the generated text
+- Each check returns: `pass`, `soft_fail`, or `hard_fail`
+- Aggregates results: content passes if 0 hard fails and ≤3 soft fails
+- If content fails, identifies specific failures with fix instructions
+- Failed content loops back to the Writer Agent for targeted revision (max 3 loops)
 
-**Output:** Final content with detection scores.
-
----
-
-## Agent Roles
-
-| Role | Responsibility |
-|------|----------------|
-| **Profile Loader** | Loads voice + platform spec, builds prompt context |
-| **Writer (GPT-5.4)** | Generates content under Ghost Protocol |
-| **QA Engine** | Runs 40 checks, triggers revision loop |
-| **Adapter** | Applies platform formatting rules |
-| **Polish / Detector** | Calls external APIs, revises flagged sentences |
+**Research basis:** Each of the 40 checks maps to a specific detection vector from the research compilation. See [03 — The 40 Checks Explained](03-The-40-Checks-Explained) for the full mapping.
 
 ---
 
-## Data Flow
+### Adapter Agent (Stage 4) — "Elsa-class"
+
+**Purpose:** Formats content for the target publishing platform.
+
+**Supported outputs:**
+- **Markdown** — Standard markdown formatting
+- **DOCX** — Microsoft Word document with styles, headers, TOC
+- **HTML** — Clean HTML with semantic markup
+- **LinkedIn** — Platform-specific line break formatting
+- **Reddit** — Reddit markdown with TL;DR conventions
+- **Instagram** — Caption with hashtag block
+- **Plain text** — Stripped formatting for emails and responses
+
+---
+
+### Polish Agent (Stage 5) — "Mowgli-class"
+
+**Purpose:** Final normalization pass simulating a human's last edit.
+
+**What it does:**
+- Strips invisible Unicode characters (zero-width spaces, BOM, soft hyphens)
+- Normalizes whitespace (double spaces, triple newlines)
+- Removes any formatting artifacts from the LLM output
+- This is the "metadata hygiene" step — QA Check #20
+
+---
+
+## Integration Architecture
+
+Ghost Protocol is designed to plug into the `itallstartedwithaidea` ecosystem:
+
+| Repo | Integration Point | Data Flow |
+|------|-------------------|-----------|
+| `advertising-hub` | Ghost Protocol registers as agent #26+ | Content creation within ad management workflows |
+| `google-ads-mcp` | 23 MCP tools provide campaign context | Real metrics for authentic content (specific ROAS numbers, campaign names) |
+| `ContextOS` | Unified context layer | Voice profiles persist across sessions; content history prevents repetition |
+| `intel-harvester` | Business discovery pipeline | Competitor content analysis feeds unique angles into topic discovery |
+| `google-ads-audit-engine` | 250-point audit data | Audit findings become proof points in white papers and blog posts |
+
+### How Context Flows
 
 ```
-Topic + Context + Voice + Type
-         │
-         ▼
-   buildGhostPrompt()
-         │
-         ▼
-   callGPT54(prompt, temp)
-         │
-         ▼
-   normalizeText() → formatForPlatform()
-         │
-         ▼
-   runQAChecks() ──▶ [fail] ──▶ revise ──▶ loop
-         │
-         ▼ [pass]
-   callDetectors() ──▶ [fail] ──▶ reviseFailedSentences() ──▶ loop
-         │
-         ▼ [pass]
-   Return { content, qa, detection, stats }
+intel-harvester ──▶ Topic/angle suggestions
+                         │
+google-ads-mcp  ──▶ Real campaign metrics
+                         │
+                    ┌────▼────┐
+                    │  Ghost   │
+                    │ Protocol │
+                    └────┬────┘
+                         │
+ContextOS ◀──── Voice profile + content history
+                         │
+advertising-hub ◀── Published content tracking
 ```
 
----
-
-## Revision Loop
-
-### QA Revision
-
-When QA fails:
-1. **Blacklist replacement:** Each blacklisted phrase is replaced with a random alternative from the replacement list
-2. **Structural revision:** If hard fails or &gt;3 soft fails remain, a revision prompt is sent:
-   - Lists failed checks with targets
-   - Asks GPT to fix only those issues
-   - Temperature increased by 0.05 for more variation
-
-### Detector Revision
-
-When a detector flags content:
-1. GPTZero sentences with AI probability &gt;80% are collected
-2. A focused prompt rewrites only those sentences
-3. Rewritten sentences are spliced back into the content
-4. Content is re-normalized and re-checked by all detectors
-
----
-
-## Detection APIs in Parallel
-
-All three detectors are called with `Promise.all()`:
-
-```javascript
-// Pseudocode
-const [gptzero, pangram, originality] = await Promise.all([
-  fetch(gptzeroUrl, { body: text }),
-  fetch(pangramUrl, { body: text }),
-  fetch(originalityUrl, { body: text }),
-]);
-```
-
-**Pass criteria:**
-- **GPTZero:** `completely_generated_prob` &lt; 0.30
-- **Pangram:** `prediction` is `Human` or `AI-Assisted` (not `AI`)
-- **Originality.ai:** `ai` score &lt; 0.30, `plagiarism` &lt; 0.05
-
-Content passes only when all configured detectors pass.
-
----
-
-## Platform Formatting
-
-The Adapter applies rules from `PLATFORM_SPECS`:
-
-| Rule Type | Example |
-|-----------|---------|
-| **Truncation** | LinkedIn: first 140 chars visible before "see more" |
-| **Hashtags** | LinkedIn: max 3; Instagram: max 5 |
-| **Structure** | Reddit: TL;DR if &gt;300 words |
-| **Format** | Email: subject + preheader + body; Blog: H2/H3, meta &lt;160 |
-| **Character limits** | Twitter: 280 (25K premium); Threads: 500 |
-
-See [Platform Adapters](06-Platform-Adapters.md) for the full spec per platform.
+The key insight: **the more real data flows into Ghost Protocol, the better the draft gets.** Real metrics, real campaign names and real context are things no generic prompt knows, and they are what make writing specific and useful.

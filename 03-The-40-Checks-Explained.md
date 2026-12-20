@@ -1,145 +1,65 @@
-# The 40-Point QA System
+# 03 — The 40 Checks Explained
 
-Every piece of Ghost Writer content is validated against 40 checks organized into 10 blocks (A–J). Hard checks must pass; soft checks inform quality. Content passes when there are 0 hard fails and ≤3 soft fails.
+This page is generated from the code by `node scripts/checks-doc.js`, so it always matches what the checks do.
 
----
+## Scoring
 
-## Block A: Statistical (1–7)
+- **PASS**: the check is satisfied.
+- **SOFT FAIL**: a minor issue. A draft can ship with up to 3 (set `qa.soft_fail_threshold`).
+- **HARD FAIL**: fix before shipping (set `qa.hard_fail_threshold`).
+- **REMINDER** (`i`): something no script can check honestly from the text, like a plagiarism scan or disclosing AI help. Reminders never count toward the score.
 
-Counters: Perplexity-based detectors, burstiness analysis, vocabulary uniformity.
+With the default config, 28 of the 40 checks are measured (#25 also counts once you set `qa.domain_terms`). The score is the number of measured checks that pass.
 
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 1 | Sentence Length Variance | Hard | stdev ≥ 5 | Low burstiness | Injects varied sentence lengths; prompt demands mix of fragments and long sentences |
-| 2 | Vocabulary Richness (TTR) | Soft | TTR ≥ 0.45 | Lexical uniformity | Type-token ratio enforced; voice profile adds domain terms |
-| 3 | Hapax Legomena Ratio | Soft | ≥ 0.25 | Repetitive vocabulary | Words used once; human-like vocabulary diversity |
-| 4 | Average Sentence Length | Soft | 8–25 words | Uniform structure | Prompt specifies avg sentence length per voice |
-| 5 | Short Sentence Presence | Hard | ≥ 1 sentence ≤ 5 words | No fragments | Prompt: "Use fragments when they hit harder" |
-| 6 | Long Sentence Presence | Soft | ≥ 1 sentence ≥ 25 words | Overly simple structure | Prompt: "Mix 3-word fragments with 25–35 word complex sentences" |
-| 7 | N-gram Diversity | Soft | Varied distribution | Predictable token patterns | Temperature 0.85–0.95; varied generation |
+## What the checks are, and are not
 
----
+The checks look for habits readers notice in AI drafts: uniform sentences, stock phrases, lists of three, tidy conclusions, no opinions. Several are based on signals described in detector research (GPTZero, GLTR, DetectGPT, Binoculars). They are rough text statistics, not a detector, and they can't tell you what any detector will say. Detectors also misread writing by non-native English speakers (Liang et al., 2023), so don't treat any score as proof of who wrote something.
 
-## Block B: Classifier Resistance (8–12)
+## All 40 checks
 
-Counters: Binary AI/human classifiers, model attribution.
+| # | Check | Kind | What to do if it fails |
+|---|-------|------|------------------------|
+| 1 | Perplexity Score | Measured | Replace predictable words with less obvious synonyms. Add domain-specific vocabulary and unexpected adjectives. |
+| 2 | Burstiness Score | Measured | Mix very short sentences (3-6 words) with long ones (30+ words). Add sentence fragments for emphasis. |
+| 3 | Token Distribution | Measured | Ensure at least one very short and one very long sentence per 300 words. |
+| 4 | Log Probability Curvature | Measured | Vary how sentences begin. Don't start multiple sentences the same way. Use inversions, questions, and fragments. |
+| 5 | Cross-Perplexity Ratio | Measured | Improve burstiness and perplexity scores — this check follows. |
+| 6 | N-gram Novelty | Measured | Replace these phrases immediately. |
+| 7 | Entropy Level | Measured | Vary paragraph lengths more dramatically. Mix 1-sentence paragraphs with 5+ sentence blocks. |
+| 8 | Generic Structure | Measured | Add personal anecdotes and specific metrics. Use first person with experiential detail. |
+| 9 | Natural Sentence Starts | Measured | Start more sentences with And/But/So/Because. Include deliberate sentence fragments. |
+| 10 | Overall Pattern Mix | Measured | Fix the failing individual checks. |
+| 11 | Model Catchphrases | Measured | Remove patterns that fingerprint to a specific LLM. Rewrite flagged phrases. |
+| 12 | Model Catchphrases (Summary) | Measured | Ensure no single model's writing patterns dominate. |
+| 13 | Stylometric Fingerprint | Measured | Use more diverse vocabulary. Avoid repeating the same words. |
+| 14 | Lexical Diversity | Measured | Include more words that appear only once. Use synonym variation aggressively. |
+| 15 | Readability Variance | Measured | Adjust average sentence length. Mix complex and simple sentences. |
+| 16 | Syntactic Variety | Measured | Add rhetorical questions, occasional exclamatory emphasis, and conjunction starters. |
+| 17 | AI Phrase Blacklist | Measured | Remove and replace. |
+| 18 | Emotional Authenticity | Measured | Add genuine opinions, frustrations, or excitement. Include at least one tonal shift. |
+| 19 | Rewrite, Don't Paste | Reminder | Ensure every sentence is reconstructed, not passed through from another AI output. |
+| 20 | Metadata Hygiene | Measured | Strip all invisible Unicode characters. Run through plain text normalization. |
+| 21 | Running Score | Measured | Fix the failing checks above. |
+| 22 | Sentence-Level Clean | Measured | Rewrite any uniformly-structured sentences. |
+| 23 | Plagiarism Scan | Reminder | Use Copyscape or Originality.ai plagiarism scan before publishing. |
+| 24 | Thesaurus Words | Measured | Swap stiff thesaurus words (albeit, henceforth) for plain ones. |
+| 25 | Your Field's Terms | Reminder | Add qa.domain_terms to your config. |
+| 26 | Sentence Depth | Measured | Maintain expert-level vocabulary and sentence complexity. |
+| 27 | Write What You Know | Reminder | Write within areas of genuine expertise. |
+| 28 | Enough Length | Measured | For content under 300 chars, add specific details and personal references. |
+| 29 | Vary Your Approach | Reminder | Vary writing techniques across pieces. Don't become formulaic. |
+| 30 | Idioms and Local References | Reminder | Use idioms and culturally-specific references. |
+| 31 | Mixed-Authorship Consistency | Measured | Ensure consistent voice throughout. Don't patch AI text into human text. |
+| 32 | Detector APIs | Reminder | Configure detector APIs in config/local.yaml for automated testing. |
+| 33 | Plain Text Normalization | Measured | Normalize whitespace before publishing. |
+| 34 | Platform Formatting | Reminder | Format directly in target platform when possible. |
+| 35 | Benchmark | Reminder | Periodically test against new detectors. |
+| 36 | Vocabulary Range | Measured | Use more varied, specific words. |
+| 37 | First-Person Voice | Measured | Ensure core ideas and voice are authentically yours. |
+| 38 | Disclosure | Reminder | Ideas and expertise must be authentically yours. |
+| 39 | Keep Your Notes | Reminder | Maintain draft progression for defensibility. |
+| 40 | Your Ideas, Your Facts | Reminder | Never publish first-pass AI output. Always reconstruct. |
 
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 8 | Conjunction Starters | Hard | ≥ 1 paragraph starts with And/But/So | AI-typical sentence structure | Prompt: "Start at least 2 paragraphs with conjunctions" |
-| 9 | Fragment Usage | Soft | Contains fragments | Uniform sentence types | Regex checks for short sentences; prompt encourages fragments |
-| 10 | Parenthetical Asides | Soft | Contains () or — | No human thought injection | Prompt: "Include at least one parenthetical aside" |
-| 11 | Temperature Variance | Soft | 0.85–0.95 | Low-temperature uniformity | Generation uses 0.85+; variants use 0.85, 0.89, 0.93 |
-| 12 | Model Attribution Defense | Soft | Varied patterns | Model fingerprinting | Voice-specific vocabulary, structural habits break attribution |
+## Check #25: your field's terms
 
----
-
-## Block C: Linguistic (13–18)
-
-Counters: Phrase-based detectors, readability uniformity, lexical patterns.
-
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 13 | Phrase Blacklist | Hard | 0 hits | 120+ AI-detectable phrases | Blacklist in prompt; post-generation replacement if hit |
-| 14 | Lexical Diversity | Soft | TTR ≥ 0.50 | Vocabulary repetition | Higher TTR target; voice vocabulary |
-| 15 | Readability Variance | Soft | Flesch-Kincaid 20–100 | Uniform readability | Voice-driven; no fixed grade level |
-| 16 | Syntactic Variety | Soft | stdev ≥ 4 | Uniform syntax | Sentence length stdev check |
-| 17 | Emotional Authenticity | Soft | Voice-driven | Flat tone | Tone anchors in voice profile |
-| 18 | Metaphor/Analogy Presence | Soft | ≥ 1 | No creative comparison | Prompt: "Use at least one unexpected metaphor or analogy" |
-
----
-
-## Block D: Watermark (19–20)
-
-Counters: Invisible Unicode watermarks, metadata embedding.
-
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 19 | Unicode Normalization | Hard | No invisible chars | Zero-width, BOM, etc. | `normalizeText()` strips U+200B–U+200F, U+2028–U+202F, U+FEFF |
-| 20 | Metadata Clean | Hard | None | Embedded metadata | Plain text output only; no hidden markers |
-
----
-
-## Block E: Scoring (21–25)
-
-Counters: Detector confidence thresholds, sentence-level analysis, plagiarism, anti-humanizer.
-
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 21 | Confidence Score Target | Soft | &lt; 30% AI on all detectors | High AI probability | Triple-detector pipeline; regenerate/revise if fail |
-| 22 | Sentence-Level Clean | Soft | No sentence &gt; 80% AI | Per-sentence flagging | Revise failed sentences; splice back |
-| 23 | Plagiarism Clear | Hard | &lt; 5% match | Originality.ai | Generate from scratch; no copy-paste |
-| 24 | Anti-Humanizer | Hard | Generated human, not paraphrased | Paraphrase detection | Content built with human patterns from scratch |
-| 25 | Language Authenticity | Soft | Matches voice profile | Generic AI tone | Voice profile calibration in prompt |
-
----
-
-## Block F: Bias (26–28)
-
-Counters: Non-native bias exploitation, domain mismatch, length mismatch.
-
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 26 | Non-Native Bias Clear | Soft | No exploitation | Detector bias against non-native writers | Ethical constraint; no deliberate bias gaming |
-| 27 | Domain Pattern Match | Soft | Uses domain vocabulary | Generic wording | Voice profile domain terms; check for presence |
-| 28 | Length Optimization | Soft | Matches platform best length | Wrong length for platform | Platform spec `bestLength`; word count check |
-
----
-
-## Block G: Adversarial (29–31)
-
-Counters: Pattern diversity attacks, translation artifacts, authorship inconsistency.
-
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 29 | Pattern Diversity | Soft | stdev ≥ 6 | Structural uniformity | Higher stdev target for adversarial robustness |
-| 30 | Translation Proof | Soft | English-native | Translation artifacts | Native generation; no translation step |
-| 31 | Authorship Consistency | Soft | Single voice throughout | Mixed styles | Voice profile maintains consistency |
-
----
-
-## Block H: Infrastructure (32–34)
-
-Counters: Single-detector gaming, encoding issues, platform violations.
-
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 32 | Multi-Detector Validation | Hard | GPTZero + Pangram + Originality | Single-detector optimization | All three must pass when configured |
-| 33 | Plain Text Normalization | Hard | Normalized output | Hidden chars, encoding | Same `normalizeText()` as Block D |
-| 34 | Platform Format Compliance | Hard | ≤ platform max chars | Over-length content | Truncate to `maxChars`; email split by spec |
-
----
-
-## Block I: Evaluation (35–37)
-
-Counters: Self-evaluation bias, FPR exploitation, AI-only classification.
-
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 35 | Third-Party Benchmark | Soft | Validated externally | Internal-only scoring | Real detector APIs; no mock scores |
-| 36 | FPR Exploitation Clear | Soft | No FPR gaming | False positive rate exploitation | Ethical constraint; no detector gaming |
-| 37 | AI-Assisted Classification | Soft | AI-Assisted or Human | Pangram "AI" classification | Target: Human or AI-Assisted, not AI |
-
----
-
-## Block J: Governance (38–40)
-
-Counters: Disclosure gaps, audit gaps, provenance ambiguity.
-
-| ID | Name | Hard/Soft | Target | Detection Vector | How Ghost Writer Defeats It |
-|----|------|-----------|--------|------------------|-----------------------------|
-| 38 | Disclosure Compliance | Soft | Transparent use | Hidden AI use | Tool provides detection scores for user decision |
-| 39 | Audit Trail | Soft | Logged | No traceability | QA report serves as audit trail |
-| 40 | Provenance Proof | Soft | Built from scratch | Paraphrased/spun content | Content constructed with human patterns from scratch |
-
----
-
-## Pass Logic
-
-```text
-passed = (hardFails === 0) && (softFails <= 3)
-```
-
-- **Hard fail:** Content is revised (blacklist replacement + GPT revision)
-- **Soft fail:** Counted; if &gt;3, triggers revision
-- **Max revisions:** 3 for QA; 3 for detector failures
+List the terms people in your field actually use under `qa.domain_terms` in your config. If the list is empty, #25 is a reminder and isn't scored.

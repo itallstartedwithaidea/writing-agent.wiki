@@ -1,43 +1,40 @@
-# Getting Started
-
-Ghost Writer is an AI content engine that produces human-quality writing calibrated to pass AI detection systems. This guide walks you through installation, prerequisites, and your first content generation.
-
----
+# 01 — Getting Started
 
 ## Prerequisites
 
-For the CLI you need:
-
-| Requirement | Details |
-|-------------|---------|
-| **Node.js** | Version 20 or higher |
-| **Anthropic API key** | For `ghost write` and `ghost check --fix` |
-| **GPTZero, Pangram, Originality.ai API keys** | Optional, for AI detection checks |
-
-The CLI uses Claude. The hosted web app described below is separate and uses OpenAI.
-
----
+- **Node.js 20+** — [Download](https://nodejs.org/)
+- **An Anthropic API key** — for `ghost write` and `ghost check --fix`
+- **Optional: Detector API keys** — GPTZero, Pangram, and/or Originality.ai for triple-checking
 
 ## Installation
 
 ```bash
+# Clone
 git clone https://github.com/itallstartedwithaidea/writing-agent.git
 cd writing-agent
+
+# Install dependencies
 npm install
-npm link        # optional, lets you run `ghost` from any folder
+
+# Link CLI globally (so you can run `ghost` from anywhere)
+npm link
+
+# Create your local config (gitignored — safe for API keys)
 cp config/default.yaml config/local.yaml
 ```
 
-Add your keys to `config/local.yaml`, which Git ignores:
+## Configuration
+
+Edit `config/local.yaml`:
 
 ```yaml
 llm:
   provider: "anthropic"
-  api_key: "your-anthropic-key"
+  api_key: "sk-ant-your-key-here"
   model: "claude-sonnet-5-5"
 
 detectors:
-  enabled: true          # only after you add detector keys
+  enabled: true  # Set to true once you have API keys
   providers:
     gptzero:
       api_key: "your-gptzero-key"
@@ -45,44 +42,49 @@ detectors:
       api_key: "your-pangram-key"
 ```
 
-You can also set `ANTHROPIC_API_KEY` and `GPTZERO_API_KEY` as environment variables.
-
----
-
-## Quick Start Commands
-
+Or use environment variables:
 ```bash
-ghost write --type linkedin --topic "Why PMax works better with brand campaigns"
-ghost write --type blog --topic "Your topic" --length 1500
-ghost write --type whitepaper --topic "Your topic" --output docx --output-file paper.docx
-ghost check --file my-article.md
-ghost check --file my-article.md --fix
-ghost benchmark --dir ./content/
+export ANTHROPIC_API_KEY="sk-ant-your-key-here"
+export GPTZERO_API_KEY="your-gptzero-key"
+```
+
+## Your First Run
+
+### Generate a LinkedIn post
+```bash
+ghost write --type linkedin --topic "Why vanity metrics are killing your ad campaigns"
+```
+
+### Check existing text against the 40-point QA system
+```bash
+ghost check --text "Paste your content here to see how it scores"
+```
+
+### Check a file
+```bash
+ghost check --file my-blog-post.md
+```
+
+### See what voice profiles are available
+```bash
 ghost profile list
 ```
 
-Types: `blog`, `linkedin`, `reddit`, `reddit-comment`, `substack`, `whitepaper`, `email`, `instagram`, `facebook`, `twitter`, `website`, `reply`.
+## What Happens Under the Hood
 
----
+When you run `ghost write`, five agents execute in sequence:
 
-## Web App Alternative
+1. **Profile Agent** loads the content type rules and your voice profile
+2. **Writer Agent** generates content with human pattern injection
+3. **QA Agent** runs all 40 checks — if anything fails, the content loops back to the Writer for targeted fixes (up to 3 revision loops)
+4. **Adapter Agent** formats for your target platform
+5. **Polish Agent** normalizes whitespace and strips any hidden metadata
 
-If you prefer not to run the CLI, use the hosted app:
-
-- **Ghost Writer App:** [https://googleadsagent.ai/tools/writing-agent/app.html](https://googleadsagent.ai/tools/writing-agent/app.html)
-
-The web app supports:
-
-- Generate content with 18 platform types
-- Check existing text (grammar, readability, AI detection)
-- Import custom voice profiles from writing samples
-
-API keys are stored in your browser (AES-256 encrypted in sessionStorage) and sent only to the respective API providers — never to a central server.
-
----
+The result is content that reads like you wrote it, because the system is calibrated to YOUR voice.
 
 ## Next Steps
 
-- [Architecture Deep Dive](02-Architecture-Deep-Dive.md) — Understand the 5-stage pipeline
-- [Content Type Playbooks](04-Content-Type-Playbooks.md) — Platform-specific best practices
-- [Voice Profiles](05-Voice-Profiles.md) — Create and use custom voices
+- Read [02 — Architecture Deep Dive](02-Architecture-Deep-Dive) to understand the pipeline
+- Read [03 — The 40 Checks Explained](03-The-40-Checks-Explained) for the full QA breakdown
+- Check [04 — Content Type Playbooks](04-Content-Type-Playbooks) for platform-specific guides
+- See [08 — Examples & Outputs](08-Examples-and-Outputs) for before/after comparisons
