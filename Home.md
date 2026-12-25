@@ -1,10 +1,10 @@
-# Ghost Writer (Writing Agent)
+# Writing Agent (Ghost Writer)
 
-**Draft in your own voice with AI, then check the draft for the patterns that make writing sound generated.**
+Writing Agent checks a draft against published writing and shows you the lines that need work. It can also write a first draft from the facts you give it. It's free and open source.
 
-Ghost Writer is a free, open-source CLI and multi-agent framework. It drafts content from a voice profile you control, then runs a 40-point check. 28 of the checks measure the text itself. The other 12 are reminders, like running a plagiarism scan or disclosing AI help, and they don't count toward the score.
+If it's your first time here, start by checking something you've already written. That runs on your own computer, needs no AI account and tells you more about the tool than a tour would.
 
-**Try it:** [ahmeego.com/tools/writing-agent/](https://ahmeego.com/tools/writing-agent/) · **Latest release:** [v2.2.0](https://github.com/itallstartedwithaidea/writing-agent/releases/tag/v2.2.0)
+**Use it in your browser:** [ahmeego.com/tools/writing-agent](https://ahmeego.com/tools/writing-agent/) · **Changes:** [Changelog](https://github.com/itallstartedwithaidea/writing-agent/blob/main/CHANGELOG.md)
 
 ---
 
@@ -20,6 +20,7 @@ Ghost Writer is a free, open-source CLI and multi-agent framework. It drafts con
 - [Examples & Outputs](08-Examples-and-Outputs): before and after
 - [Research & Citations](09-Research-and-Citations): sources behind the checks
 - [Troubleshooting](10-Troubleshooting): common issues
+- [The Craft Library](11-Craft-Library): where the ranges come from, with results and limits
 
 ---
 
@@ -27,23 +28,19 @@ Ghost Writer is a free, open-source CLI and multi-agent framework. It drafts con
 
 | Feature | Details |
 |---------|---------|
-| Content types | 12: blog, LinkedIn, Reddit post and comment, Substack, whitepaper, email, Instagram, Facebook, X, website copy, reply |
-| Checks | 40 total, 28 measured from the text. Reminders show as `i` and aren't scored |
-| Phrase list | 130 stock AI phrases to cut |
-| Voice | 4 built-in profiles, plus your own in `config/voice-profiles.yaml` |
-| Your field | List your field's terms under `qa.domain_terms` for check #25 |
-| CI | `ghost check --strict` and a GitHub Action fail a build on a bad draft |
+| Checks | 40 in all. 22 are measured from the text, and 18 are reminders (`i`) that aren't scored |
+| Rhythm | Finds a choppy passage, punch lines and matching sentences, and quotes them |
+| Ranges | Measured on 2,092 book, magazine and newspaper samples and 4,088 news articles |
+| Drafting | Uses only the facts you supply and leaves `[ADD: ...]` notes for what's missing |
+| Voice | A profile you describe, plus a sample of your own writing with `--sample-file` |
+| Craft notes | 15 writing moves with short public-domain examples (`ghost craft`) |
+| Content types | Blog, LinkedIn, Reddit post and comment, Substack, white paper, email, Instagram, Facebook, X, website copy, reply |
+| CI | `ghost check --strict` and a GitHub Action |
 | Output | Markdown, HTML, plain text, Word |
 
-## What it doesn't promise
+## What it can't do
 
-No tool can guarantee what an AI detector will say. Detectors change often, and research shows they misread writing by non-native English speakers. Use the checks to make a draft better and more specific to you, and disclose AI help wherever a school, publisher or platform asks you to.
-
-## The Ghost Protocol
-
-1. **Controlled chaos:** real writing has uneven sentences, fragments and asides.
-2. **Signature voice:** each piece uses a voice profile, not a default tone.
-3. **Real information:** your numbers, examples and opinions are what make a draft worth reading.
+It can't tell whether a fact is true, and it can't promise what an AI detector will say. A draft can pass and still have a pattern the checks don't know about, so read it out loud. Tell people you used AI wherever a school, publisher, client or platform asks.
 
 ---
 

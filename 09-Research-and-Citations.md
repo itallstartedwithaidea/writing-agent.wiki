@@ -1,6 +1,6 @@
 # 09 — Research & Citations
 
-Ghost Protocol is built on reverse-engineered intelligence from 50+ academic papers, commercial tool documentation, and industry analysis. This page provides full citations for every source.
+These are the detection papers and tool documents behind versions 1 and 2. Since v3.0 the checks use ranges measured from published writing instead ([11 — The Craft Library](11-Craft-Library)), so the check numbers and names below refer to the older versions.
 
 ---
 
@@ -45,7 +45,7 @@ Ghost Protocol is built on reverse-engineered intelligence from 50+ academic pap
    - **Key finding:** Stylometric features are effective for detecting AI-generated tweets and identifying change points where AI generation begins in a timeline.
 
 10. **Paullet, K., et al.** (2025). "A Critical Look at the Reliability of AI Detection Tools." *Issues in Information Systems, 26(3), 401-412*.
-    - **Used in:** General framework, QA Check #35 (Benchmarking)
+    - **Used in:** General framework, `ghost benchmark`
     - **Key finding:** No AI detection tool is foolproof. False positives and bias against non-native English writers erode trust.
 
 ### Watermarking

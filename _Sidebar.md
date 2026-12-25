@@ -1,4 +1,4 @@
-### Ghost Writer Wiki
+### Writing Agent wiki
 
 - **[Home](Home)**
 - [Getting Started](01-Getting-Started)
@@ -11,6 +11,7 @@
 - [Examples & Outputs](08-Examples-and-Outputs)
 - [Research & Citations](09-Research-and-Citations)
 - [Troubleshooting](10-Troubleshooting)
+- [The Craft Library](11-Craft-Library)
 
 ---
 
